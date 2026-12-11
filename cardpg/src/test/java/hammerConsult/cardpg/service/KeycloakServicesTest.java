@@ -120,6 +120,25 @@ class KeycloakServicesTest {
     }
 
     @Test
+    void buscarUsuarioPorUsernameMantemHostDoKeycloakEUsernameSoNaQuery() {
+        doReturn("fake-token").when(keycloakService).getAdminToken();
+        when(restTemplate.exchange(any(URI.class), eq(HttpMethod.GET), any(HttpEntity.class),
+                ArgumentMatchers.<ParameterizedTypeReference<List<KeycloakUserDTO>>>any()))
+                .thenReturn(ResponseEntity.ok(List.of(new KeycloakUserDTO())));
+
+        List<KeycloakUserDTO> result = keycloakService.buscarUsuarioPorUsername("evil.com/x?y=1#@attacker");
+
+        ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+        verify(restTemplate).exchange(uri.capture(), eq(HttpMethod.GET), any(HttpEntity.class),
+                ArgumentMatchers.<ParameterizedTypeReference<List<KeycloakUserDTO>>>any());
+        assertEquals("localhost", uri.getValue().getHost());
+        assertEquals(8080, uri.getValue().getPort());
+        assertEquals("/admin/realms/myrealm/users", uri.getValue().getPath());
+        assertTrue(uri.getValue().getQuery().startsWith("username=evil.com/x?y=1#@attacker"));
+        assertEquals(1, result.size());
+    }
+
+    @Test
     void testGetAdminTokenSuccess() {
         Map<String, String> tokenMap = Map.of("access_token", "fake-token");
         ResponseEntity<Map> mockResponse = new ResponseEntity<>(tokenMap, HttpStatus.OK);
@@ -249,7 +268,7 @@ class KeycloakServicesTest {
         List<KeycloakUserDTO> mockList = List.of(new KeycloakUserDTO());
         ResponseEntity<List<KeycloakUserDTO>> mockResponse = new ResponseEntity<>(mockList, HttpStatus.OK);
 
-        when(restTemplate.exchange(anyString(), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)))
+        when(restTemplate.exchange(any(URI.class), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)))
                 .thenReturn(mockResponse);
 
         List<KeycloakUserDTO> result = keycloakService.buscarUsuarioPorUsername("user123");
@@ -260,7 +279,7 @@ class KeycloakServicesTest {
     @Test
     void testBuscarUsuarioPorUsernameError() {
         doReturn("fake-access-token").when(keycloakService).getAdminToken();
-        when(restTemplate.exchange(anyString(), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)))
+        when(restTemplate.exchange(any(URI.class), eq(HttpMethod.GET), any(HttpEntity.class), any(ParameterizedTypeReference.class)))
                 .thenThrow(new HttpClientErrorException(HttpStatus.INTERNAL_SERVER_ERROR));
 
         assertThrows(UserNotFoundException.class, () -> keycloakService.buscarUsuarioPorUsername("qualquer"));
