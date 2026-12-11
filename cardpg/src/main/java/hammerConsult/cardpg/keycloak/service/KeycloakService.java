@@ -184,11 +184,18 @@ public class KeycloakService {
 
 
     public List<KeycloakUserDTO> buscarUsuarioPorUsername(String usernameBody) {
-        String searchUrl = org.springframework.web.util.UriComponentsBuilder
+        URI searchUri = org.springframework.web.util.UriComponentsBuilder
                 .fromHttpUrl(keycloakUrl + "/admin/realms/" + realm + "/users")
                 .queryParam("username", usernameBody)
                 .queryParam("exact", "true")
-                .toUriString();
+                .encode()
+                .build()
+                .toUri();
+
+        // The username only goes into the query; the request must stay on the configured Keycloak host.
+        if (!URI.create(keycloakUrl).getHost().equals(searchUri.getHost())) {
+            throw new ErrorGenericException("URL de busca de usuario fora do host do Keycloak configurado");
+        }
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(getAdminToken());
@@ -197,7 +204,7 @@ public class KeycloakService {
         HttpEntity<String> entity = new HttpEntity<>(headers);
 
         try {
-            ResponseEntity<List<KeycloakUserDTO>> response = restTemplate.exchange(searchUrl, HttpMethod.GET,
+            ResponseEntity<List<KeycloakUserDTO>> response = restTemplate.exchange(searchUri, HttpMethod.GET,
                     entity, new ParameterizedTypeReference<>() {
                     });
             return response.getBody() != null ? response.getBody() : java.util.Collections.emptyList();
