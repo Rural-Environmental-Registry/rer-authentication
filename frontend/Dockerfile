@@ -25,8 +25,6 @@ FROM dependencies AS build
 COPY . .
 ENV CI=true
 ENV NODE_ENV=production
-ARG VITE_BASE_URL=/auth/
-ENV VITE_BASE_URL=${VITE_BASE_URL}
 RUN pnpm run build
 
 # ============================
@@ -34,22 +32,23 @@ RUN pnpm run build
 # ============================
 FROM nginx:alpine AS final
 
+# Atualizar pacotes para corrigir CVEs
+RUN apk update && apk upgrade --no-cache
+
 # Copiar arquivos buildados
-ARG BASE_PATH=/auth
-COPY --from=build /app/dist /usr/share/nginx/html${BASE_PATH}
+COPY --from=build /app/dist /usr/share/nginx/html/auth
 
 # Configurar nginx
 RUN rm /etc/nginx/conf.d/default.conf
-COPY nginx.conf /etc/nginx/nginx.conf
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Criar diretórios de cache e ajustar permissões
 RUN mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp \
     /var/cache/nginx/fastcgi_temp /var/cache/nginx/uwsgi_temp /var/cache/nginx/scgi_temp && \
     chown -R nginx:nginx /var/cache/nginx && \
     chmod -R 755 /var/cache/nginx && \
-    touch /tmp/nginx.pid && \
-    chown nginx:nginx /tmp/nginx.pid && \
-    chown -R nginx:nginx /var/log/nginx
+    touch /var/run/nginx.pid && \
+    chown nginx:nginx /var/run/nginx.pid
 
 EXPOSE 8080
 USER nginx

@@ -1014,6 +1014,7 @@
         "web-origins",
         "service_account",
         "acr",
+        "kc-admin-api",
         "roles",
         "profile",
         "basic",
@@ -1674,6 +1675,30 @@
             "access.token.claim": "true",
             "claim.name": "auth_time",
             "jsonType.label": "long"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b3b2d520-843f-4880-af68-ac33dd49084f",
+      "name": "kc-admin-api",
+      "description": "Grants access to the Keycloak Admin REST API by adding its required audience to the token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "id": "e6706e3b-1340-4b5b-bdb9-9701412151e8",
+          "name": "admin-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-admin-api-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "lightweight.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
           }
         }
       ]
