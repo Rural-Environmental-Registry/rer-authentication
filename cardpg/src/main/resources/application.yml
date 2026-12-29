@@ -6,17 +6,18 @@ server:
   port: 8081
   address: 0.0.0.0
   servlet:
-    contextPath: ${SERVER_CONTEXT_PATH:/}
+    # O gateway remove /auth-backend (StripPrefix=1) antes de encaminhar.
+    contextPath: /
 
 keycloak:
-  url: ${KEYCLOAK_URL:http://authentication:8080/keycloak}
+  url: http://authentication:8080/keycloak
   realm: car-dpg
   client-id: api-service
-  client-secret: ${KEYCLOAK_CLIENT_SECRET}
-  redirect-uri: http://localhost:5173/rectest
+  client-secret: YvM5Ymcx5zjcaWAhK4ER2eJw7nI7H50P
+  redirect-uri: http://localhost
 
 backend:
-  base-url: ${BACKEND_BASE_URL:http://core-backend:8080/cardpgbackend}
+  base-url: http://core-backend:8080/cardpgbackend
 
 management:
   endpoints:
